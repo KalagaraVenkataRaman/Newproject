@@ -1,4 +1,5 @@
 import logging
+import os
 import secrets
 from functools import lru_cache
 from typing import Literal
@@ -20,6 +21,9 @@ class Settings(BaseSettings):
     # Comma-separated in the environment; use .cors_origin_list in code.
     cors_origins: str = "http://localhost:3000"
     frontend_url: str = "http://localhost:3000"
+    # Behind a proxy (Vercel, Render) the client IP is in X-Forwarded-For.
+    # Auto-enabled on Vercel; never enable when the app is reachable directly.
+    trust_proxy_headers: bool = Field(default_factory=lambda: bool(os.getenv("VERCEL")))
 
     # ---- Auth ----
     # local:    backend stores users itself (scrypt hashes) and signs its own JWTs. Zero setup.
@@ -83,6 +87,10 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def is_serverless(self) -> bool:
+        return bool(os.getenv("VERCEL"))
 
     @property
     def is_sqlite(self) -> bool:

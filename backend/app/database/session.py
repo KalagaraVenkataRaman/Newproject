@@ -3,6 +3,7 @@ from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 
@@ -22,6 +23,10 @@ def get_engine() -> Engine:
         @event.listens_for(engine, "connect")
         def _fk_on(dbapi_conn, _):  # SQLite ignores FKs unless asked
             dbapi_conn.execute("PRAGMA foreign_keys=ON")
+    elif s.is_serverless:
+        # Serverless instances freeze between requests; don't hold pooled connections
+        # (use the provider's pooled connection string, e.g. Neon "-pooler" host).
+        engine = create_engine(url, poolclass=NullPool)
     else:
         engine = create_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=5)
     return engine

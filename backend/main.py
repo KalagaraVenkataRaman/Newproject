@@ -62,3 +62,7 @@ def create_app() -> FastAPI:
 
 
 app = create_app()
+
+if get_settings().is_serverless:
+    # Serverless platforms may not run ASGI lifespan events; bootstrap at cold start.
+    init_db()

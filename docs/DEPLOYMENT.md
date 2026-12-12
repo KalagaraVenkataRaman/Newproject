@@ -10,6 +10,24 @@ GitHub repo ──push──▶ GitHub Actions (tests)
      └──auto-deploy──▶ Vercel: Next.js   ──calls──▶ Render API
 ```
 
+
+## Option B — everything on Vercel (current live setup)
+
+| Part | Vercel project | Root directory | Notes |
+|---|---|---|---|
+| Website | `agrismart-ai` | `frontend` | `NEXT_PUBLIC_API_URL` = backend URL below |
+| Backend | `agrismart-api` | repo root (`.`) | Served by `api/index.py` + `vercel.json`; Python deps from root `requirements.txt` |
+| Database | Neon Postgres (Vercel → Storage → Neon, connected to `agrismart-api`) | — | Injects `DATABASE_URL` automatically |
+
+Backend environment variables: `AUTH_PROVIDER=local`, `ENVIRONMENT=production`, `JWT_SECRET` (random, sensitive),
+`CORS_ORIGINS` and `FRONTEND_URL` = the website URL. Tables and the 15 crops are created automatically on first start.
+Proxy-aware rate limiting is switched on automatically on Vercel.
+
+Limitation of local auth: there is no email service, so "Forgot password" links appear only in the backend's
+runtime logs (Vercel → agrismart-api → Logs). Switch to Supabase Auth (Option A) for real reset emails.
+
+## Option A — Supabase + Render + Vercel
+
 ## 1. GitHub
 1. Push this repository (see README).
 2. **Settings → Branches → Add rule** for `main`: require the CI checks *Backend API + database*, *AI pipeline*, *Frontend build* and *End-to-end* to pass before merging.

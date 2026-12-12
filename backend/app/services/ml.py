@@ -10,8 +10,17 @@ from pathlib import Path
 from app.core.config import get_settings
 
 
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+def resolve_dir(value: str) -> Path:
+    """Relative paths are relative to backend/ (works locally, on Render and on Vercel)."""
+    p = Path(value)
+    return p if p.is_absolute() else (BACKEND_DIR / p).resolve()
+
+
 def _ensure_path() -> None:
-    p = str(Path(get_settings().ai_module_dir).resolve())
+    p = str(resolve_dir(get_settings().ai_module_dir))
     if p not in sys.path:
         sys.path.insert(0, p)
 
@@ -26,4 +35,4 @@ __all__ = ["get_registry", "assess_quality", "decode_image", "QualityReport"]
 
 @lru_cache
 def get_registry() -> ModelRegistry:
-    return ModelRegistry(get_settings().model_dir)
+    return ModelRegistry(resolve_dir(get_settings().model_dir))

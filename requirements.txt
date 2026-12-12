@@ -1,0 +1,2 @@
+# Used by Vercel to build the backend function (api/index.py). Local dev uses backend/requirements.txt.
+-r backend/requirements.txt

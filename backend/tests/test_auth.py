@@ -96,3 +96,16 @@ def test_cors_allow_list(client):
     assert ok.headers.get("access-control-allow-origin") == "https://agrismart.example"
     bad = client.options("/api/health", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"})
     assert "access-control-allow-origin" not in bad.headers
+
+
+def test_rate_limit_key_uses_proxy_ip_only_when_trusted(monkeypatch):
+    from starlette.requests import Request
+    from app.core.config import get_settings
+    from app.core.rate_limit import client_ip
+
+    req = Request({"type": "http", "headers": [(b"x-forwarded-for", b"203.0.113.9, 10.0.0.1")], "client": ("10.0.0.1", 1234)})
+    monkeypatch.setenv("TRUST_PROXY_HEADERS", "false"); get_settings.cache_clear()
+    assert client_ip(req) == "10.0.0.1"          # not trusted: spoofable header ignored
+    monkeypatch.setenv("TRUST_PROXY_HEADERS", "true"); get_settings.cache_clear()
+    assert client_ip(req) == "203.0.113.9"       # behind Vercel/Render: real visitor IP
+    get_settings.cache_clear()

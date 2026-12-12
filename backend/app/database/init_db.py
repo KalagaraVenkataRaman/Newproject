@@ -1,16 +1,17 @@
-"""Local-mode bootstrap: create tables in SQLite and seed the 15 crops.
+"""Bootstrap for AUTH_PROVIDER=local: create tables (SQLite or a plain Postgres
+such as Neon) and seed the 15 crops. Idempotent — safe on every start.
 
-On Supabase, tables come from database/migrations — this only creates the
-local_* auth tables if AUTH_PROVIDER=local is (unusually) pointed at Postgres.
+AUTH_PROVIDER=supabase: tables come from database/migrations (with RLS), so
+nothing is created here.
 """
 
 import logging
 
-from sqlalchemy import select
+from sqlalchemy import Enum, select
 
 from app.core.config import get_settings
 from app.database.session import get_engine, get_sessionmaker
-from app.models.entities import LOCAL_ONLY_TABLES, Base, Crop
+from app.models.entities import Base, Crop
 
 log = logging.getLogger("agrismart")
 
@@ -35,16 +36,24 @@ INITIAL_CROPS = [
 
 def init_db() -> None:
     s = get_settings()
+    if s.auth_provider != "local":
+        return
     engine = get_engine()
-    if s.is_sqlite:
-        Base.metadata.create_all(engine)
-        with get_sessionmaker()() as db:
-            existing = set(db.scalars(select(Crop.slug)))
-            new = [Crop(slug=sl, name_en=en, name_hi=hi, name_te=te, scientific_name=sci)
-                   for sl, en, hi, te, sci in INITIAL_CROPS if sl not in existing]
-            if new:
-                db.add_all(new)
-                db.commit()
-                log.info("Seeded %d crops", len(new))
-    elif s.auth_provider == "local":
-        Base.metadata.create_all(engine, tables=LOCAL_ONLY_TABLES)
+    if engine.dialect.name == "postgresql":
+        # Native enum types are declared create_type=False (the Supabase migration owns
+        # them); on a plain Postgres create any that are missing first.
+        seen = set()
+        for table in Base.metadata.sorted_tables:
+            for col in table.columns:
+                if isinstance(col.type, Enum) and col.type.name not in seen:
+                    seen.add(col.type.name)
+                    col.type.create(engine, checkfirst=True)
+    Base.metadata.create_all(engine, checkfirst=True)
+    with get_sessionmaker()() as db:
+        existing = set(db.scalars(select(Crop.slug)))
+        new = [Crop(slug=sl, name_en=en, name_hi=hi, name_te=te, scientific_name=sci)
+               for sl, en, hi, te, sci in INITIAL_CROPS if sl not in existing]
+        if new:
+            db.add_all(new)
+            db.commit()
+            log.info("Seeded %d crops", len(new))
