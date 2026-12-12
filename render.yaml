@@ -13,7 +13,7 @@ services:
     healthCheckPath: /api/health
     autoDeploy: true
     buildFilter:
-      paths: ["backend/**", "ai-model/**", "render.yaml"]
+      paths: ["backend/**", "ai-model/**", "requirements.txt", "render.yaml"]
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8

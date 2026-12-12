@@ -1,2 +1,18 @@
-# Used by Vercel to build the backend function (api/index.py). Local dev uses backend/requirements.txt.
--r backend/requirements.txt
+# Runtime dependencies for the FastAPI backend — single source of truth.
+# Vercel installs this file directly; backend/requirements.txt includes it.
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.32
+pydantic>=2.9
+pydantic-settings>=2.6
+python-multipart>=0.0.18
+PyJWT>=2.10
+slowapi>=0.1.9
+httpx>=0.28
+sqlalchemy>=2.0.36
+psycopg[binary]>=3.2
+email-validator>=2.2
+# inference (Phase 4)
+numpy>=1.26
+opencv-python-headless>=4.10
+pillow>=11.0
+# onnxruntime>=1.20   # enable in Phase 4 when a trained model ships
