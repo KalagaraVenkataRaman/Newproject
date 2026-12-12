@@ -26,6 +26,32 @@ Proxy-aware rate limiting is switched on automatically on Vercel.
 Limitation of local auth: there is no email service, so "Forgot password" links appear only in the backend's
 runtime logs (Vercel → agrismart-api → Logs). Switch to Supabase Auth (Option A) for real reset emails.
 
+
+## Option C — backend on Railway (website stays on Vercel)
+
+`railway.json` (repo root) tells Railway how to build and start the backend; deploy the **repo root**
+(do not set a Root Directory — the backend needs `requirements.txt` and `ai-model/` from the root).
+
+1. railway.com → **New Project → Deploy from GitHub repo** → `KalagaraVenkataRaman/Newproject`.
+2. In the same project: **+ Create → Database → PostgreSQL**.
+3. Backend service → **Variables**:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (reference to the Railway database) |
+| `AUTH_PROVIDER` | `local` |
+| `ENVIRONMENT` | `production` |
+| `JWT_SECRET` | long random string (`python -c "import secrets;print(secrets.token_urlsafe(48))"`) |
+| `TRUST_PROXY_HEADERS` | `true` |
+| `CORS_ORIGINS` | `https://agrismart-ai-weld.vercel.app` |
+| `FRONTEND_URL` | `https://agrismart-ai-weld.vercel.app` |
+
+4. Backend service → **Settings → Networking → Generate Domain** → note the `https://…up.railway.app` URL.
+5. Vercel → project `agrismart-ai` → set `NEXT_PUBLIC_API_URL` to that URL → **Redeploy**.
+
+Health check: `https://<your-service>.up.railway.app/api/health` should show `"database":"ok"`.
+Free-plan services sleep when idle; the first request after a pause is slower.
+
 ## Option A — Supabase + Render + Vercel
 
 ## 1. GitHub
