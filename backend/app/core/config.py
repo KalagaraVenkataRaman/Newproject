@@ -55,6 +55,11 @@ class Settings(BaseSettings):
     weather_provider_url: str = "https://api.open-meteo.com/v1/forecast"
     weather_cache_minutes: int = 30
 
+    # Vision AI (experimental photo analysis until a trained model exists). Get a key at aistudio.google.com/apikey
+    gemini_api_key: str = ""
+    gemini_models: str = "gemini-3.8-flash,gemini-3.5-flash-lite"  # tried in order (fallback on quota/unavailable)
+    gemini_api_base: str = "https://generativelanguage.googleapis.com/v1beta"
+
     translate_api_key: str = ""
     tts_api_key: str = ""
     llm_api_key: str = ""
@@ -87,6 +92,10 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def gemini_model_list(self) -> list[str]:
+        return [m.strip() for m in self.gemini_models.split(",") if m.strip()]
 
     @property
     def is_serverless(self) -> bool:

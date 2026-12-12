@@ -101,8 +101,35 @@ class QualityOut(BaseModel):
     problems: list[str]
 
 
+class ConditionOut(BaseModel):
+    name: str
+    name_en: str
+    likelihood: Literal["likely", "possible", "unlikely"]
+    reasoning: str
+
+
+class AnalysisOut(BaseModel):
+    engine: str                      # e.g. "gemini-3.8-flash (experimental)"
+    is_plant: bool
+    crop_matches: bool
+    detected_crop: str | None
+    image_issue: str | None
+    summary: str
+    overall_confidence: Literal["likely", "possible", "unsure"]
+    possible_conditions: list[ConditionOut]
+    visible_symptoms: list[str]
+    recommended_checks: list[str]
+    management: list[str]
+    prevention: list[str]
+    chemical_note: str
+    when_to_get_expert: str
+    language: str
+
+
 class DetectResponse(BaseModel):
     status: Literal["rejected", "model_unavailable", "completed"]
     message: str
     crop: CropOut
     quality: QualityOut
+    analysis: AnalysisOut | None = None
+    report_id: uuid.UUID | None = None

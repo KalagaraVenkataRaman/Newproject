@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle, Camera, CheckCircle2, ImagePlus, Lightbulb, Phone, RefreshCw, ScanSearch, ShieldCheck, Sun, Trash2, X, XCircle, ZoomIn,
 } from "lucide-react";
+import { AnalysisResult } from "@/components/app/AnalysisResult";
 import { Alert, Badge, Button, Card, Select, Skeleton } from "@/components/ui";
 import { useAsync } from "@/hooks/useAsync";
 import { AI_DISCLAIMER, UPLOAD_LIMITS } from "@/lib/constants";
@@ -44,6 +45,12 @@ export default function DetectPage() {
   const [apiError, setApiError] = useState<string | null>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // On phones the result appears below the photo: bring it into view when it arrives.
+  useEffect(() => {
+    if (result || apiError) resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [result, apiError]);
 
   // Preselect the farmer's first crop of interest.
   useEffect(() => {
@@ -205,13 +212,13 @@ export default function DetectPage() {
 
           <Button size="lg" className="mt-6 w-full" onClick={analyse} loading={busy} disabled={!file || !crop}
             leftIcon={<ScanSearch className="h-5 w-5" />}>
-            {busy ? "Checking photo…" : "Analyse photo"}
+            {busy ? "Analysing photo… (up to 30 s)" : "Analyse photo"}
           </Button>
           {!crop && file && <p className="mt-2 text-center text-sm text-ink-muted">Choose your crop to continue.</p>}
         </Card>
 
         {/* Right column: result or tips */}
-        <div className="space-y-6">
+        <div ref={resultRef} className="scroll-mt-20 space-y-6">
           <AnimatePresence mode="wait">
             {apiError && (
               <motion.div key="err" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -253,6 +260,7 @@ export default function DetectPage() {
 
 function ResultPanel({ result, onRetake }: { result: DetectResult; onRetake: () => void }) {
   const q = result.quality;
+  if (result.status === "completed" && result.analysis) return <AnalysisResult result={result} onRetake={onRetake} />;
   if (result.status === "rejected") {
     return (
       <Card className="overflow-hidden">
@@ -264,7 +272,7 @@ function ResultPanel({ result, onRetake }: { result: DetectResult; onRetake: () 
           </div>
         </div>
         <ul className="space-y-2.5 p-6">
-          {q.problems.map((p) => (
+          {(q.problems.length ? q.problems : [result.analysis?.image_issue || "Photograph one affected leaf, stem or fruit up close."]).map((p) => (
             <li key={p} className="flex gap-3 text-sm"><X className="mt-0.5 h-4 w-4 shrink-0 text-warning-600" />{p}</li>
           ))}
         </ul>

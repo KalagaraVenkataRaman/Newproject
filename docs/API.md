@@ -25,7 +25,7 @@ Authenticated routes need `Authorization: Bearer <Supabase access token>`.
 | POST | `/api/notifications/{id}/read` · `/read-all` | ✅ | Own notifications only (404 for others') |
 | GET | `/api/crops` · `/api/crops/{slug}` | — | 15 crops with `ai_detection_available` from the model registry |
 | GET | `/api/weather?lat&lon` | ✅ | Current conditions, 5-day outlook, spray/irrigation advice (never disease predictions). Cached 30 min. |
-| POST | `/api/detect` | ✅ | Multipart `image` + `crop_slug`. Checks real file type (magic bytes), size ≤ 8 MB, and photo quality. Returns `rejected` (with reasons) or `model_unavailable` until a validated model exists. Rate-limited 10/min. |
+| POST | `/api/detect` | ✅ | Multipart `image` + `crop_slug`. Checks real file type (magic bytes), size ≤ 8 MB, and photo quality. Returns `rejected` (with reasons), `completed` with a structured `analysis` (experimental Gemini vision analysis when `GEMINI_API_KEY` is set; qualitative likelihood only, doses filtered, fixed spraying-safety text, in the farmer's language) and saves a report, or `model_unavailable`. Photos are not stored. Rate-limited 10/min. |
 
 ## Planned
 

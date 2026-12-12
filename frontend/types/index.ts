@@ -115,10 +115,32 @@ export interface Weather {
   advice: { level: "info" | "caution"; title: string; detail: string }[];
 }
 
+export type Likelihood = "likely" | "possible" | "unlikely";
+
+export interface PhotoAnalysis {
+  engine: string;
+  is_plant: boolean;
+  crop_matches: boolean;
+  detected_crop: string | null;
+  image_issue: string | null;
+  summary: string;
+  overall_confidence: ConfidenceBand;
+  possible_conditions: { name: string; name_en: string; likelihood: Likelihood; reasoning: string }[];
+  visible_symptoms: string[];
+  recommended_checks: string[];
+  management: string[];
+  prevention: string[];
+  chemical_note: string;
+  when_to_get_expert: string;
+  language: LanguageCode;
+}
+
 export interface DetectResult {
   status: "rejected" | "model_unavailable" | "completed";
   message: string;
   crop: Crop;
+  analysis: PhotoAnalysis | null;
+  report_id: string | null;
   quality: { width: number; height: number; blur_score: number; brightness: number; passed: boolean; problems: string[] };
 }
 

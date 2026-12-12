@@ -9,7 +9,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import JSON, Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, SmallInteger, String, Text, Uuid, func
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -87,6 +87,7 @@ class DiagnosisReport(TimestampMixin, Base):
     confidence_band: Mapped[str | None] = mapped_column(CONFIDENCE_BAND)
     top_confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
     message: Mapped[str | None] = mapped_column(Text)
+    analysis: Mapped[dict | None] = mapped_column(JSON().with_variant(JSONB, "postgresql"))  # full structured result
 
     crop: Mapped[Crop | None] = relationship()
     predictions: Mapped[list["DiagnosisPrediction"]] = relationship(cascade="all, delete-orphan", order_by="DiagnosisPrediction.rank")

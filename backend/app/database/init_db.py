@@ -7,7 +7,7 @@ nothing is created here.
 
 import logging
 
-from sqlalchemy import Enum, select
+from sqlalchemy import Enum, inspect, select, text
 
 from app.core.config import get_settings
 from app.database.session import get_engine, get_sessionmaker
@@ -49,6 +49,7 @@ def init_db() -> None:
                     seen.add(col.type.name)
                     col.type.create(engine, checkfirst=True)
     Base.metadata.create_all(engine, checkfirst=True)
+    _add_missing_columns(engine)
     with get_sessionmaker()() as db:
         existing = set(db.scalars(select(Crop.slug)))
         new = [Crop(slug=sl, name_en=en, name_hi=hi, name_te=te, scientific_name=sci)
@@ -57,3 +58,16 @@ def init_db() -> None:
             db.add_all(new)
             db.commit()
             log.info("Seeded %d crops", len(new))
+
+
+# Columns added after first release. create_all() never alters existing tables, so add them here.
+ADDED_COLUMNS = [("diagnosis_reports", "analysis", {"postgresql": "JSONB", "sqlite": "JSON"})]
+
+
+def _add_missing_columns(engine) -> None:
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table, column, types in ADDED_COLUMNS:
+            if column not in {c["name"] for c in insp.get_columns(table)}:
+                conn.execute(text(f'ALTER TABLE {table} ADD COLUMN {column} {types.get(engine.dialect.name, "JSON")}'))
+                log.info("Added column %s.%s", table, column)

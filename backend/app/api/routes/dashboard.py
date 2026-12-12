@@ -40,7 +40,7 @@ def dashboard(profile: Profile = Depends(get_current_profile), db: Session = Dep
                         .order_by(DiagnosisReport.created_at.desc()).limit(5))
     recent_out = [RecentReport(id=r.id, crop_name=r.crop.name_en if r.crop else None, status=r.status,
                                confidence_band=r.confidence_band,
-                               top_label=r.predictions[0].model_label if r.predictions else None, created_at=r.created_at) for r in recent]
+                               top_label=r.predictions[0].model_label if r.predictions else r.message, created_at=r.created_at) for r in recent]
 
     unread = db.scalar(select(func.count()).select_from(Notification).where(Notification.user_id == uid, Notification.read_at.is_(None))) or 0
     notes = db.scalars(select(Notification).where(Notification.user_id == uid).order_by(Notification.created_at.desc()).limit(5))
