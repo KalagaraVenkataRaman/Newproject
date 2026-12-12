@@ -11,7 +11,7 @@ GitHub repo ──push──▶ GitHub Actions (tests)
 ```
 
 
-## Option B — everything on Vercel (current live setup)
+## Option B — everything on Vercel (alternative)
 
 | Part | Vercel project | Root directory | Notes |
 |---|---|---|---|
@@ -27,7 +27,10 @@ Limitation of local auth: there is no email service, so "Forgot password" links 
 runtime logs (Vercel → agrismart-api → Logs). Switch to Supabase Auth (Option A) for real reset emails.
 
 
-## Option C — backend on Railway (website stays on Vercel)
+## Option C — backend on Railway (CURRENT LIVE SETUP)
+
+Live: website https://agrismart-ai-weld.vercel.app → backend https://agrismart-api-production-fd09b2f7.up.railway.app
+(Railway project `agrismart-ai`: services `agrismart-api` + `Postgres`).
 
 `railway.json` (repo root) tells Railway how to build and start the backend; deploy the **repo root**
 (do not set a Root Directory — the backend needs `requirements.txt` and `ai-model/` from the root).

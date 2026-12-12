@@ -4,6 +4,8 @@
 
 **Smart Farming. Healthy Crops. Better Future.**
 
+**Live:** https://agrismart-ai-weld.vercel.app (website on Vercel · API on Railway · Postgres on Railway)
+
 AI-powered farming assistant for Indian farmers: crop disease detection from photos, weather-based spray and irrigation advice, and crop guidance in English, Hindi and Telugu. Built with Next.js, FastAPI and Supabase.
 
 AgriSmart AI is a web platform that helps farmers in India identify crop diseases from photos, understand crop health, get grounded treatment guidance, and plan farm work around the weather. It supports English, Hindi and Telugu.
