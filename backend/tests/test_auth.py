@@ -4,7 +4,7 @@ from tests.conftest import make_token, register
 
 
 def test_health(client):
-    assert client.get("/api/health").json() == {"status": "ok", "version": "0.2.0", "environment": "test", "auth_provider": "local"}
+    assert client.get("/api/health").json() == {"status": "ok", "version": "0.2.0", "environment": "test", "auth_provider": "local", "database": "ok"}
 
 
 def test_register_login_me(client):

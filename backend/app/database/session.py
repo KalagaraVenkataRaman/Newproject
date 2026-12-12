@@ -37,7 +37,42 @@ def get_sessionmaker() -> sessionmaker[Session]:
     return sessionmaker(bind=get_engine(), autoflush=False, expire_on_commit=False)
 
 
+_ready = {"ok": False, "last_try": 0.0}
+
+
+def database_configured() -> bool:
+    s = get_settings()
+    # A serverless filesystem is read-only/ephemeral: SQLite there would lose every account.
+    return not (s.is_serverless and s.is_sqlite)
+
+
+def ensure_database() -> bool:
+    """Create tables on first use; retry at most every 15 s if the database was unreachable."""
+    import logging
+    import time
+
+    if _ready["ok"]:
+        return True
+    if not database_configured() or time.monotonic() - _ready["last_try"] < 15:
+        return False
+    _ready["last_try"] = time.monotonic()
+    try:
+        from app.database.init_db import init_db
+        init_db()
+        _ready["ok"] = True
+    except Exception:  # noqa: BLE001 — logged; requests get a clear 503 instead of a crash
+        logging.getLogger("agrismart").exception("Database not ready")
+    return _ready["ok"]
+
+
 def get_db() -> Iterator[Session]:
+    from app.core.errors import AppError
+
+    if not ensure_database():
+        if not database_configured():
+            raise AppError(503, "database_not_configured",
+                           "The AgriSmart server is still being set up. Please try again in a few minutes.")
+        raise AppError(503, "database_unavailable", "Our database is temporarily unavailable. Please try again shortly.")
     db = get_sessionmaker()()
     try:
         yield db
@@ -49,3 +84,4 @@ def reset_engine_cache() -> None:
     """Tests switch DATABASE_URL between cases."""
     get_sessionmaker.cache_clear()
     get_engine.cache_clear()
+    _ready.update(ok=False, last_try=0.0)

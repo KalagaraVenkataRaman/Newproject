@@ -117,3 +117,23 @@ def test_timestamps_are_utc_aware(client):
     h = register(client)
     n = client.get("/api/notifications", headers=h).json()[0]
     assert n["created_at"].endswith(("Z", "+00:00")), n["created_at"]
+
+
+def test_serverless_without_database_degrades_gracefully(monkeypatch, tmp_path):
+    """On Vercel with no DATABASE_URL the API must stay up and explain, not crash (FUNCTION_INVOCATION_FAILED)."""
+    for k, v in {"ENVIRONMENT": "production", "AUTH_PROVIDER": "local", "JWT_SECRET": "z" * 40, "VERCEL": "1",
+                 "DATABASE_URL": "sqlite:///./agrismart.db", "MODEL_DIR": str(tmp_path)}.items():
+        monkeypatch.setenv(k, v)
+    from fastapi.testclient import TestClient
+    from app.core.config import get_settings
+    from app.core.rate_limit import limiter
+    from app.database.session import reset_engine_cache
+    get_settings.cache_clear(); reset_engine_cache(); limiter.reset()
+    from main import create_app
+    c = TestClient(create_app())
+    h = c.get("/api/health")
+    assert h.status_code == 200 and h.json()["database"] == "not_configured"
+    r = c.post("/api/auth/register", json={"email": "a@b.co", "password": "kisan2026", "full_name": "Ab"})
+    assert r.status_code == 503 and r.json()["error"]["code"] == "database_not_configured"
+    assert c.get("/api/crops").status_code == 503
+    get_settings.cache_clear(); reset_engine_cache()

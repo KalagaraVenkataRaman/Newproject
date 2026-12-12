@@ -8,6 +8,7 @@ class HealthResponse(BaseModel):
     version: str
     environment: str
     auth_provider: Literal["local", "supabase"]
+    database: Literal["ok", "not_configured", "unavailable"] = "ok"
 
 
 class ErrorDetail(BaseModel):

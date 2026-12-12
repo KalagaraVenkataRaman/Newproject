@@ -17,12 +17,12 @@ from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.rate_limit import limiter
-from app.database.init_db import init_db
+from app.database.session import ensure_database
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    init_db()
+    ensure_database()
     yield
 
 
@@ -65,4 +65,5 @@ app = create_app()
 
 if get_settings().is_serverless:
     # Serverless platforms may not run ASGI lifespan events; bootstrap at cold start.
-    init_db()
+    # Never raises: if the database is missing/unreachable, requests get a clear 503.
+    ensure_database()
