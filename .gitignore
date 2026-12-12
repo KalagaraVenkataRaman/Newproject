@@ -1,0 +1,35 @@
+# env
+.env
+.env.local
+.env.*.local
+
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ai artifacts (large; store in object storage, not git)
+ai-model/datasets/raw/
+ai-model/datasets/processed/
+ai-model/models/*.pt
+ai-model/models/*.pth
+ai-model/models/*.onnx
+ai-model/runs/
+!ai-model/models/.gitkeep
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

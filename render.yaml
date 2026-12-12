@@ -1,0 +1,50 @@
+# Render Blueprint — deploys the FastAPI backend.
+# Render dashboard → New → Blueprint → pick this repo. Values marked sync:false
+# are asked for once in the dashboard and never stored in git.
+services:
+  - type: web
+    name: agrismart-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    region: singapore          # closest Render region to India
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /api/health
+    autoDeploy: true
+    buildFilter:
+      paths: ["backend/**", "ai-model/**", "render.yaml"]
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      # Production uses Supabase for accounts and data (Render's disk is wiped on every deploy).
+      - key: AUTH_PROVIDER
+        value: supabase
+      - key: CORS_ORIGINS        # e.g. https://agrismart-ai.vercel.app
+        sync: false
+      - key: FRONTEND_URL        # same as above; used in password-reset emails
+        sync: false
+      - key: DATABASE_URL        # Supabase → Connect → Session pooler URI
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: JWT_SECRET          # only used if you ever switch AUTH_PROVIDER=local
+        generateValue: true
+      - key: AI_MODULE_DIR
+        value: ../ai-model
+      - key: MODEL_DIR
+        value: ../ai-model/models
+      - key: RATE_LIMIT_AUTH
+        value: 10/minute
+      - key: RATE_LIMIT_DETECT
+        value: 10/minute

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agrismart.ai/schemas/model-metadata.json",
+  "title": "AgriSmart AI model metadata",
+  "description": "One metadata.json lives beside every exported model (models/<name>/<version>/). The inference service refuses to load a model whose metadata does not validate.",
+  "type": "object",
+  "required": ["name", "version", "task", "architecture", "input", "labels", "calibration", "datasets", "metrics", "limitations", "stage"],
+  "properties": {
+    "name": { "type": "string", "pattern": "^[a-z0-9-]+$", "examples": ["tomato-disease", "crop-gate"] },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "task": { "enum": ["plant_gate", "crop_classifier", "disease_classifier"] },
+    "crop_slug": { "type": ["string", "null"], "description": "Required for disease_classifier; null for multi-crop models." },
+    "architecture": { "type": "string", "examples": ["efficientnet_b0", "mobilenet_v3_large"] },
+    "artifact": { "type": "string", "default": "model.onnx" },
+    "input": {
+      "type": "object",
+      "required": ["size", "mean", "std"],
+      "properties": {
+        "size": { "type": "integer", "minimum": 64 },
+        "mean": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+        "std": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
+      }
+    },
+    "labels": {
+      "type": "array", "minItems": 2,
+      "items": { "type": "string", "pattern": "^[a-z0-9_]+__[a-z0-9_]+$" },
+      "description": "Ordered class labels, format <crop>__<condition>, e.g. tomato__early_blight, tomato__healthy."
+    },
+    "calibration": {
+      "type": "object",
+      "required": ["temperature", "tau_confident", "tau_uncertain", "min_margin"],
+      "description": "Fitted on the validation split. Never hand-tuned.",
+      "properties": {
+        "temperature": { "type": "number", "exclusiveMinimum": 0 },
+        "tau_confident": { "type": "number", "minimum": 0, "maximum": 1 },
+        "tau_uncertain": { "type": "number", "minimum": 0, "maximum": 1 },
+        "min_margin": { "type": "number", "minimum": 0, "maximum": 1 },
+        "ece_before": { "type": "number" },
+        "ece_after": { "type": "number" }
+      }
+    },
+    "datasets": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "license", "source"],
+        "properties": {
+          "name": { "type": "string" },
+          "license": { "type": "string" },
+          "source": { "type": "string" },
+          "n_images": { "type": "integer" },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "required": ["test"],
+      "properties": {
+        "test": { "$ref": "#/$defs/splitMetrics" },
+        "field_test": { "$ref": "#/$defs/splitMetrics", "description": "Held-out real field photos. Required before stage=production." }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "stage": { "enum": ["experimental", "staging", "production", "retired"] },
+    "trained_at": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "splitMetrics": {
+      "type": "object",
+      "required": ["n_images", "accuracy", "macro_f1"],
+      "properties": {
+        "n_images": { "type": "integer" },
+        "accuracy": { "type": "number" },
+        "macro_precision": { "type": "number" },
+        "macro_recall": { "type": "number" },
+        "macro_f1": { "type": "number" },
+        "per_class": { "type": "object" }
+      }
+    }
+  }
+}

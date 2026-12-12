@@ -1,0 +1,67 @@
+# Deployment guide
+
+Free-tier setup: **GitHub** (code + CI) → **Supabase** (accounts, database) → **Render** (backend) → **Vercel** (frontend).
+Order matters: each step needs a URL or key from the one before.
+
+```
+GitHub repo ──push──▶ GitHub Actions (tests)
+     │
+     ├──auto-deploy──▶ Render: FastAPI   ──▶ Supabase Postgres + Auth
+     └──auto-deploy──▶ Vercel: Next.js   ──calls──▶ Render API
+```
+
+## 1. GitHub
+1. Push this repository (see README).
+2. **Settings → Branches → Add rule** for `main`: require the CI checks *Backend API + database*, *AI pipeline*, *Frontend build* and *End-to-end* to pass before merging.
+3. Dependabot (`.github/dependabot.yml`) opens weekly update PRs automatically.
+
+## 2. Supabase (accounts + database)
+1. Create a project at supabase.com — choose region **Mumbai (ap-south-1)**.
+2. **SQL Editor** → run `database/migrations/001_initial_schema.sql`, then `002_seed_crops.sql`.
+3. **Authentication → URL Configuration**: Site URL = your Vercel URL (step 4); add `https://<vercel-url>/reset-password` and `https://<vercel-url>/login` to Redirect URLs.
+4. Collect these values:
+
+| Value | Where in Supabase |
+|---|---|
+| `SUPABASE_URL` | Project Settings → API → Project URL |
+| `SUPABASE_ANON_KEY` | Project Settings → API → anon public key |
+| `SUPABASE_JWT_SECRET` | Project Settings → API → JWT Secret |
+| `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API → service_role key (**server only**) |
+| `DATABASE_URL` | Connect → Session pooler → URI (insert your DB password) |
+
+## 3. Render (backend)
+1. render.com → **New → Blueprint** → select the GitHub repo. `render.yaml` sets up the service.
+2. Fill in the values Render asks for (from step 2). For `CORS_ORIGINS` and `FRONTEND_URL` use your Vercel URL — if you don't have it yet, enter a placeholder and update after step 4.
+3. After deploy, open `https://<your-service>.onrender.com/api/health` → should return `"status":"ok"` and `"auth_provider":"supabase"`.
+
+Notes: the free plan sleeps after 15 minutes idle (first request then takes ~30–60 s). Interactive API docs are turned off in production.
+
+## 4. Vercel (frontend)
+1. vercel.com → **Add New → Project** → import the GitHub repo.
+2. **Root Directory: `frontend`** (framework auto-detected as Next.js).
+3. Environment variables:
+
+| Name | Value |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | `https://<your-service>.onrender.com` (no trailing slash) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
+
+4. Deploy. Then go back to Render and set `CORS_ORIGINS` / `FRONTEND_URL` to the Vercel URL, and to Supabase step 2.3.
+
+## 5. First admin
+Sign up through the website, then in the Supabase SQL editor:
+```sql
+update public.profiles set role = 'admin' where email = 'you@example.com';
+```
+Users can never change their own role through the API — a database trigger blocks it.
+
+## 6. Before real farmers use it
+- Replace `support@agrismart.example` on the landing page with a real address.
+- Open-Meteo weather is free for **non-commercial** use only; for a commercial launch take their paid plan or switch `WEATHER_PROVIDER_URL` / `backend/app/services/weather.py` to another provider.
+- AI detection stays "not available" until a model passes Phase 5 validation — this is intended.
+
+## Testing the database locally
+```bash
+PGHOST=localhost PGUSER=postgres ./database/tests/run_tests.sh
+```

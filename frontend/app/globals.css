@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   AgriSmart AI design tokens
+   Palette: deep forest green (primary), leaf green (accent),
+   soil brown + wheat (earthy neutrals), clean off-white surfaces.
+   ------------------------------------------------------------------ */
+@theme static {
+  --font-sans: "Plus Jakarta Sans Variable", "Noto Sans Telugu Variable", "Noto Sans Devanagari Variable",
+    ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", Georgia, serif;
+
+  /* Forest — primary, nav, headings */
+  --color-forest-50: #f0f7f1;
+  --color-forest-100: #dcecdf;
+  --color-forest-200: #b9d9c0;
+  --color-forest-300: #8cbe98;
+  --color-forest-400: #5c9d6c;
+  --color-forest-500: #3d7f4e;
+  --color-forest-600: #2d663c;
+  --color-forest-700: #245131;
+  --color-forest-800: #1d4128;
+  --color-forest-900: #163320;
+  --color-forest-950: #0c1f13;
+
+  /* Leaf — accent, success, CTAs on dark */
+  --color-leaf-100: #e9f6d8;
+  --color-leaf-300: #b6e07c;
+  --color-leaf-400: #97cf4f;
+  --color-leaf-500: #78b62f;
+  --color-leaf-600: #5d9221;
+
+  /* Soil — earthy secondary */
+  --color-soil-50: #faf6f1;
+  --color-soil-100: #f1e8dc;
+  --color-soil-200: #e2cfb6;
+  --color-soil-400: #b98d5c;
+  --color-soil-600: #8a6037;
+  --color-soil-800: #4f3720;
+
+  /* Wheat — warm highlight */
+  --color-wheat-100: #fbf4e2;
+  --color-wheat-300: #f0d999;
+  --color-wheat-500: #d9b24a;
+
+  /* Surfaces & text */
+  --color-canvas: #fbfaf7;
+  --color-surface: #ffffff;
+  --color-ink: #17211b;
+  --color-ink-muted: #56635a;
+  --color-line: #e5e7e1;
+
+  /* Semantic */
+  --color-danger-50: #fdf1f0;
+  --color-danger-600: #b42318;
+  --color-warning-50: #fff8eb;
+  --color-warning-600: #b54708;
+  --color-info-50: #eff6fb;
+  --color-info-600: #1f6aa5;
+
+  --radius-card: 1rem;
+  --shadow-soft: 0 1px 2px rgb(22 51 32 / 0.04), 0 4px 16px rgb(22 51 32 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(22 51 32 / 0.05), 0 12px 32px rgb(22 51 32 / 0.10);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  /* Readable defaults for low-end phones in bright sunlight */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-forest-500;
+  }
+  ::selection {
+    @apply bg-leaf-300 text-forest-950;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
